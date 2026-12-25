@@ -1,0 +1,211 @@
+@if (!album()) {
+  <!-- ======================= Liste des dossiers ======================= -->
+  <div class="panel-head">
+    <div>
+      <h2 class="section-title">Galerie</h2>
+      <p class="muted">Un dossier par événement : formations, soutenances, JOJ, forums… Photos et vidéos courtes (20 Mo max).</p>
+    </div>
+    <button class="btn btn-gold" (click)="newAlbum()"><app-icon name="plus" /> Nouveau dossier</button>
+  </div>
+
+  @if (albums() === undefined) {
+    <div class="empty"><span class="spinner lg"></span></div>
+  } @else if (!albums()!.length) {
+    <div class="empty">
+      <div class="empty-icon"><app-icon name="folder" [size]="28" /></div>
+      <h4>Aucun dossier</h4>
+      <p>Créez un dossier pour chaque événement, puis ajoutez-y vos photos et vidéos.</p>
+      <button class="btn btn-primary" style="margin-top: 16px" (click)="newAlbum()"><app-icon name="plus" /> Créer un dossier</button>
+    </div>
+  } @else {
+    <p class="totals">{{ albums()!.length }} dossier{{ albums()!.length > 1 ? 's' : '' }} · {{ totals().photos }} photo{{ totals().photos > 1 ? 's' : '' }} · {{ totals().videos }} vidéo{{ totals().videos > 1 ? 's' : '' }}</p>
+    <div class="albums">
+      @for (a of albums(); track a.id) {
+        <button class="album" (click)="openId.set(a.id)">
+          <div class="cover">
+            @if (a.coverThumb) { <img [src]="a.coverThumb" alt="" /> } @else { <app-icon name="folder" [size]="42" /> }
+            <span class="vis" [class.priv]="a.visibility === 'private'">
+              <app-icon [name]="a.visibility === 'public' ? 'eye' : 'lock'" [size]="13" /> {{ a.visibility === 'public' ? 'Public' : 'Privé' }}
+            </span>
+          </div>
+          <div class="a-body">
+            <h3>{{ a.title }}</h3>
+            <p class="meta">
+              @if (a.date) { {{ a.date | date: 'd MMM y' }} }
+              @if (a.place) { · {{ a.place }} }
+            </p>
+            <p class="counts">
+              <span><app-icon name="image" [size]="14" /> {{ a.photoCount || 0 }}</span>
+              <span><app-icon name="video" [size]="14" /> {{ a.videoCount || 0 }}</span>
+            </p>
+          </div>
+        </button>
+      }
+    </div>
+  }
+} @else {
+  <!-- ======================= Contenu d'un dossier ======================= -->
+  @let a = album()!;
+  <button class="back" (click)="openId.set(null)"><app-icon name="left" [size]="16" /> Tous les dossiers</button>
+
+  <div class="album-head">
+    <div class="ah-text">
+      <div class="ah-top">
+        <h2>{{ a.title }}</h2>
+        <span class="badge" [class]="a.visibility === 'public' ? 'ok' : 'muted'">{{ a.visibility === 'public' ? 'Public' : 'Privé' }}</span>
+      </div>
+      <p class="meta">
+        @if (a.date) { {{ a.date | date: 'EEEE d MMMM y' }} }
+        @if (a.place) { · {{ a.place }} }
+        · {{ a.photoCount || 0 }} photo{{ (a.photoCount || 0) > 1 ? 's' : '' }}, {{ a.videoCount || 0 }} vidéo{{ (a.videoCount || 0) > 1 ? 's' : '' }} · {{ albumSize() }}
+      </p>
+      @if (a.description) { <p class="desc">{{ a.description }}</p> }
+    </div>
+    <div class="ah-acts">
+      <button class="btn btn-outline sm" (click)="toggleVisibility(a)">
+        <app-icon [name]="a.visibility === 'public' ? 'lock' : 'eye'" [size]="15" /> {{ a.visibility === 'public' ? 'Rendre privé' : 'Rendre public' }}
+      </button>
+      <button class="btn btn-outline sm" (click)="editAlbum(a)"><app-icon name="edit" [size]="15" /> Modifier</button>
+      <button class="icon-btn danger" (click)="toDeleteAlbum.set(a)" title="Supprimer le dossier" aria-label="Supprimer le dossier"><app-icon name="trash" /></button>
+    </div>
+  </div>
+
+  <label class="drop" [class.over]="dragOver()"
+         (dragover)="$event.preventDefault(); dragOver.set(true)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
+    <input type="file" multiple accept="image/*,video/*" class="sr-only" (change)="pick($any($event.target).files); $any($event.target).value = ''" />
+    <app-icon name="upload" [size]="28" />
+    <strong>Glissez vos photos et vidéos ici</strong>
+    <span>ou cliquez pour choisir · plusieurs fichiers à la fois · vidéos MP4 de 20 Mo max</span>
+  </label>
+
+  @if (queue().length) {
+    <ul class="queue">
+      @for (q of queue(); track q.key) {
+        <li [class]="q.state">
+          <span class="q-name">{{ q.name }}</span>
+          @switch (q.state) {
+            @case ('wait') { <span class="q-st">En attente</span> }
+            @case ('prep') { <span class="q-st"><span class="spinner"></span> Préparation</span> }
+            @case ('up') { <span class="q-bar"><i [style.width.%]="q.progress"></i></span><span class="q-st">{{ q.progress }} %</span> }
+            @case ('done') { <span class="q-st ok"><app-icon name="check" [size]="14" /> Ajouté</span> }
+            @case ('error') {
+              <span class="q-st err">{{ q.error }}</span>
+              <button class="mini" (click)="dismiss(q.key)" aria-label="Masquer"><app-icon name="x" [size]="14" /></button>
+            }
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  @if (items() === null) {
+    <div class="empty"><span class="spinner lg"></span></div>
+  } @else if (!items()!.length) {
+    <div class="empty small">
+      <div class="empty-icon"><app-icon name="image" [size]="26" /></div>
+      <h4>Dossier vide</h4>
+      <p>Ajoutez vos premières photos ou vidéos ci-dessus.</p>
+    </div>
+  } @else {
+    <div class="grid">
+      @for (m of items(); track m.id; let i = $index, first = $first, last = $last) {
+        <figure class="tile">
+          <button class="thumb" (click)="viewIndex.set(i)" [attr.aria-label]="'Ouvrir ' + (m.caption || 'le média')">
+            <img [src]="m.thumb" alt="" loading="lazy" />
+            @if (m.kind === 'video') {
+              <span class="play"><app-icon name="play" [size]="20" /></span>
+              <span class="dur">{{ duration(m.duration) }}</span>
+            }
+            @if (a.coverId === m.id) { <span class="is-cover"><app-icon name="star" [size]="12" /> Couverture</span> }
+          </button>
+          <figcaption>
+            <input class="cap" [value]="m.caption" placeholder="Ajouter une légende…" maxlength="160"
+                   (blur)="saveCaption(m, $any($event.target).value)" (keydown.enter)="$any($event.target).blur()" />
+            <div class="t-acts">
+              <button class="mini" (click)="move(i, -1)" [disabled]="first" title="Avant" aria-label="Déplacer avant"><app-icon name="left" [size]="14" /></button>
+              <button class="mini" (click)="move(i, 1)" [disabled]="last" title="Après" aria-label="Déplacer après"><app-icon name="right" [size]="14" /></button>
+              <button class="mini" (click)="cover(m)" [disabled]="a.coverId === m.id" title="Utiliser comme couverture" aria-label="Couverture"><app-icon name="star" [size]="14" /></button>
+              <span class="sz">{{ size(m.size) }}</span>
+              <button class="mini danger" (click)="toDeleteMedia.set(m)" title="Supprimer" aria-label="Supprimer"><app-icon name="trash" [size]="14" /></button>
+            </div>
+          </figcaption>
+        </figure>
+      }
+    </div>
+  }
+
+  @if (viewIndex() !== null) {
+    <app-lightbox [items]="items()!" [index]="viewIndex()!" (indexChange)="viewIndex.set($event)" [albumTitle]="a.title" (closed)="viewIndex.set(null)" />
+  }
+}
+
+<!-- ======================= Modales ======================= -->
+@if (editing()) {
+  <div class="overlay" (click)="editing.set(null)">
+    <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="saveAlbum()" #f="ngForm">
+      <div class="modal-head">
+        <h3>{{ editing() === 'new' ? 'Nouveau dossier' : 'Modifier le dossier' }}</h3>
+        <p>Un dossier par événement.</p>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="at">Titre</label>
+          <input id="at" class="input" name="at" [(ngModel)]="form.title" required maxlength="100" placeholder="Ex. : JOJ Dakar 2026 — contrôle du spectre" />
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="ad">Date</label><input id="ad" class="input" type="date" name="ad" [(ngModel)]="form.date" /></div>
+          <div class="field"><label for="ap">Lieu</label><input id="ap" class="input" name="ap" [(ngModel)]="form.place" maxlength="80" placeholder="Dakar" /></div>
+        </div>
+        <div class="field">
+          <label for="ax">Description <span class="opt">(facultatif)</span></label>
+          <textarea id="ax" class="textarea" name="ax" rows="3" [(ngModel)]="form.description" maxlength="600"></textarea>
+        </div>
+        <div class="field">
+          <span class="label">Visibilité</span>
+          <div class="vis-choice">
+            <button type="button" [class.on]="form.visibility === 'public'" (click)="form.visibility = 'public'">
+              <app-icon name="eye" [size]="18" /><span><strong>Public</strong><small>Visible avec le QR code ou un ticket</small></span>
+            </button>
+            <button type="button" [class.on]="form.visibility === 'private'" (click)="form.visibility = 'private'">
+              <app-icon name="lock" [size]="18" /><span><strong>Privé</strong><small>Visible par vous seul</small></span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" (click)="editing.set(null)">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || !f.valid">
+          @if (saving()) { <span class="spinner"></span> } Enregistrer
+        </button>
+      </div>
+    </form>
+  </div>
+}
+
+@if (toDeleteAlbum(); as a) {
+  <div class="overlay" (click)="toDeleteAlbum.set(null)">
+    <div class="modal sm" (click)="$event.stopPropagation()">
+      <div class="modal-head danger"><h3>Supprimer ce dossier ?</h3><p>Toutes ses photos et vidéos seront supprimées.</p></div>
+      <div class="modal-body"><p class="confirm-txt">« <strong>{{ a.title }}</strong> » — {{ a.photoCount || 0 }} photo(s), {{ a.videoCount || 0 }} vidéo(s).</p></div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" (click)="toDeleteAlbum.set(null)">Annuler</button>
+        <button class="btn btn-danger" (click)="deleteAlbum(a)" [disabled]="saving()">
+          @if (saving()) { <span class="spinner"></span> } @else { <app-icon name="trash" /> } Supprimer
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (toDeleteMedia(); as m) {
+  <div class="overlay" (click)="toDeleteMedia.set(null)">
+    <div class="modal sm" (click)="$event.stopPropagation()">
+      <div class="modal-head danger"><h3>Supprimer {{ m.kind === 'video' ? 'cette vidéo' : 'cette photo' }} ?</h3><p>Cette action est définitive.</p></div>
+      <div class="modal-body"><img class="del-prev" [src]="m.thumb" alt="" /></div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" (click)="toDeleteMedia.set(null)">Annuler</button>
+        <button class="btn btn-danger" (click)="deleteMedia(m)"><app-icon name="trash" /> Supprimer</button>
+      </div>
+    </div>
+  </div>
+}

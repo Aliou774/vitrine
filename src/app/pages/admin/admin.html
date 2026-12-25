@@ -1,0 +1,272 @@
+<section class="page-head">
+  <div class="container">
+    <p class="eyebrow">Administration</p>
+    <h1 class="display">Tableau de bord</h1>
+    <p class="lead">Gérez le coffre administratif, la vitrine du CV et les demandes d'accès.</p>
+  </div>
+</section>
+
+<div class="container body">
+  <!-- ======= Statistiques ======= -->
+  <div class="stats">
+    <button class="stat card" [class.on]="tab() === 'private' || tab() === 'public'" (click)="setTab('public')">
+      <span class="s-icon"><app-icon name="award" [size]="22" /></span>
+      <span class="s-num">{{ publicDocs()?.length ?? '–' }}<small> / {{ privateDocs()?.length ?? '–' }}</small></span>
+      <span class="s-lbl">Vitrine / coffre privé</span>
+    </button>
+    <button class="stat card" [class.on]="tab() === 'cvs'" (click)="setTab('cvs')">
+      <span class="s-icon"><app-icon name="file" [size]="22" /></span>
+      <span class="s-num">{{ cvs()?.length ?? '–' }}</span>
+      <span class="s-lbl">CV rédigés</span>
+    </button>
+    <button class="stat card" [class.on]="tab() === 'tickets'" (click)="setTab('tickets')">
+      <span class="s-icon"><app-icon name="ticket" [size]="22" /></span>
+      <span class="s-num">{{ pendingCount() }}</span>
+      <span class="s-lbl">Demandes en attente</span>
+      @if (pendingCount()) { <span class="dot"></span> }
+    </button>
+    <button class="stat card" [class.on]="tab() === 'access'" (click)="setTab('access')">
+      <span class="s-icon"><app-icon name="users" [size]="22" /></span>
+      <span class="s-num">{{ activeAccess() }}<small> / {{ accesses().length }}</small></span>
+      <span class="s-lbl">Accès actifs / cumulés</span>
+    </button>
+  </div>
+
+  <!-- ======= Onglets ======= -->
+  <nav class="tabs" role="tablist">
+    <button role="tab" [class.on]="tab() === 'public'" (click)="setTab('public')"><app-icon name="award" /> Vitrine</button>
+    <button role="tab" [class.on]="tab() === 'private'" (click)="setTab('private')"><app-icon name="lock" /> Coffre privé</button>
+    <button role="tab" [class.on]="tab() === 'gallery'" (click)="setTab('gallery')"><app-icon name="image" /> Galerie</button>
+    <button role="tab" [class.on]="tab() === 'cvs'" (click)="setTab('cvs')"><app-icon name="file" /> Mes CV</button>
+    <button role="tab" [class.on]="tab() === 'shares'" (click)="setTab('shares')"><app-icon name="qr" /> Partage & QR</button>
+    <button role="tab" [class.on]="tab() === 'tickets'" (click)="setTab('tickets')">
+      <app-icon name="ticket" /> Tickets @if (pendingCount()) { <span class="count">{{ pendingCount() }}</span> }
+    </button>
+    <button role="tab" [class.on]="tab() === 'access'" (click)="setTab('access')"><app-icon name="users" /> Accès</button>
+    <button role="tab" [class.on]="tab() === 'security'" (click)="setTab('security')"><app-icon name="shield" /> Sécurité</button>
+  </nav>
+
+  <section class="panel card">
+    @switch (tab()) {
+      <!-- ===================== DOCUMENTS ===================== -->
+      @case ('private') { <ng-container *ngTemplateOutlet="docsTpl" /> }
+      @case ('public') { <ng-container *ngTemplateOutlet="docsTpl" /> }
+
+      <!-- ===================== TICKETS ===================== -->
+      @case ('tickets') {
+        <div class="panel-head">
+          <div>
+            <h2 class="section-title">Demandes d'accès</h2>
+            <p class="muted">Approuvez un ticket pour ouvrir la vitrine du CV à un visiteur, pour une durée limitée.</p>
+          </div>
+          <div class="seg">
+            <button [class.on]="ticketFilter() === 'pending'" (click)="ticketFilter.set('pending')">En attente ({{ pendingCount() }})</button>
+            <button [class.on]="ticketFilter() === 'active'" (click)="ticketFilter.set('active')">Actifs ({{ activeCount() }})</button>
+            <button [class.on]="ticketFilter() === 'all'" (click)="ticketFilter.set('all')">Tous</button>
+          </div>
+        </div>
+
+        @if (tickets() === undefined) {
+          <div class="empty"><span class="spinner lg"></span></div>
+        } @else if (filteredTickets().length === 0) {
+          <div class="empty">
+            <div class="empty-icon"><app-icon name="ticket" [size]="28" /></div>
+            <h4>Aucune demande</h4>
+            <p>Les nouvelles demandes de tickets apparaîtront ici en temps réel.</p>
+          </div>
+        } @else {
+          <ul class="tickets">
+            @for (t of filteredTickets(); track t.id) {
+              <li class="ticket">
+                <div class="who">
+                  <span class="avatar">{{ (t.displayName || t.email)[0].toUpperCase() }}</span>
+                  <div>
+                    <strong>{{ t.displayName || 'Sans nom' }}</strong>
+                    <span class="sub">{{ t.email }}@if (t.organization) { · {{ t.organization }} }</span>
+                  </div>
+                </div>
+                <div class="reason">
+                  <span class="badge" [class]="ticketState(t).cls">{{ ticketState(t).label }}</span>
+                  <p>{{ t.reason || 'Aucun motif précisé.' }}</p>
+                  <span class="sub">
+                    Demandé le {{ t.createdAt?.toDate() | date: "d MMM yyyy 'à' HH:mm" }}
+                    @if (isActive(t)) { · expire dans <b>{{ left(t) }}</b> }
+                  </span>
+                </div>
+                <div class="t-actions">
+                  @if (busyTicket() === t.id) {
+                    <span class="spinner"></span>
+                  } @else if (t.status === 'pending') {
+                    <button class="btn btn-ok sm" (click)="duration = 72; approving.set(t)"><app-icon name="check" [size]="16" /> Approuver</button>
+                    <button class="btn btn-outline sm" (click)="reject(t)"><app-icon name="x" [size]="16" /> Refuser</button>
+                  } @else if (isActive(t)) {
+                    <button class="icon-btn" (click)="copyLink(t)" title="Copier le lien d'accès" aria-label="Copier le lien d'accès"><app-icon name="copy" /></button>
+                    <button class="btn btn-outline sm" (click)="duration = 72; approving.set(t)"><app-icon name="clock" [size]="16" /> Prolonger</button>
+                    <button class="btn btn-danger sm" (click)="revoke(t)"><app-icon name="ban" [size]="16" /> Révoquer</button>
+                  } @else {
+                    <button class="icon-btn danger" (click)="removeTicket(t)" title="Supprimer" aria-label="Supprimer"><app-icon name="trash" /></button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      }
+
+      <!-- ===================== QR ===================== -->
+      @case ('gallery') { <app-gallery-panel /> }
+      @case ('cvs') { <app-cv-list [cvs]="cvs()" (share)="setTab('shares')" /> }
+      @case ('shares') { <app-shares-panel [cvs]="cvs() ?? []" [shares]="shares()" [accesses]="accesses()" /> }
+      @case ('access') { <app-access-panel [accesses]="accesses()" [tickets]="tickets() ?? []" [shares]="shares() ?? []" [now]="now()" /> }
+      @case ('security') { <app-security-panel /> }
+    }
+  </section>
+</div>
+
+<!-- ===================== Gabarit liste de documents ===================== -->
+<ng-template #docsTpl>
+  <div class="panel-head">
+    <div>
+      <h2 class="section-title">{{ currentCategory() === 'private' ? 'Coffre administratif' : 'Vitrine du CV' }}</h2>
+      <p class="muted">
+        @if (currentCategory() === 'private') {
+          <app-icon name="lock" [size]="14" /> Visible uniquement par vous — bulletins, nationalité, extrait de naissance, CNI…
+        } @else {
+          <app-icon name="ticket" [size]="14" /> Visible par les visiteurs disposant d'un ticket valide — diplômes, certificats, attestations.
+        }
+      </p>
+    </div>
+    <button class="btn btn-gold" (click)="openUpload()"><app-icon name="upload" /> Ajouter un PDF</button>
+  </div>
+
+  <div class="toolbar">
+    <div class="chips">
+      <button class="chip" [class.on]="typeFilter() === 'all'" (click)="typeFilter.set('all')">Tous <b>{{ currentDocs()?.length ?? 0 }}</b></button>
+      @for (t of filterTypes(); track t.value) {
+        @if (countByType(t.value)) {
+          <button class="chip" [class.on]="typeFilter() === t.value" (click)="typeFilter.set(t.value)">{{ t.label }} <b>{{ countByType(t.value) }}</b></button>
+        }
+      }
+    </div>
+    <label class="search">
+      <app-icon name="search" />
+      <input class="input" placeholder="Rechercher…" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </label>
+  </div>
+
+  @if (currentDocs() === undefined) {
+    <div class="empty"><span class="spinner lg"></span></div>
+  } @else if (filteredDocs().length) {
+    <div class="doc-grid">
+      @for (d of filteredDocs(); track d.id) {
+        <app-doc-card [doc]="d" [deletable]="d.category === currentCategory()" [publishable]="true" (view)="viewing.set($event)" (remove)="toDelete.set($event)" (togglePublic)="togglePublic($event)" />
+      }
+    </div>
+  } @else {
+    <div class="empty">
+      <div class="empty-icon"><app-icon name="file" [size]="28" /></div>
+      <h4>{{ currentDocs()?.length ? 'Aucun résultat' : 'Aucun document pour le moment' }}</h4>
+      <p>{{ currentDocs()?.length ? 'Modifiez la recherche ou le filtre.' : 'Ajoutez votre premier PDF avec le bouton « Ajouter un PDF ».' }}</p>
+    </div>
+  }
+  <p class="foot-note">Espace total utilisé : {{ totalSize() }}</p>
+</ng-template>
+
+<!-- ===================== Modale : téléversement ===================== -->
+@if (uploadOpen()) {
+  <div class="overlay" (click)="closeUpload()">
+    <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="upload()" #uf="ngForm">
+      <div class="modal-head">
+        <h3>Ajouter un document</h3>
+        <p>{{ currentCategory() === 'private' ? 'Coffre administratif (privé)' : 'Vitrine du CV (sur ticket)' }}</p>
+      </div>
+      <div class="modal-body">
+        <label class="drop" [class.over]="dragOver()" [class.has]="file()"
+               (dragover)="$event.preventDefault(); dragOver.set(true)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
+          <input type="file" accept="application/pdf,.pdf" class="sr-only" (change)="pick($any($event.target).files)" />
+          @if (file(); as f) {
+            <div class="pdf-mini">PDF</div>
+            <div class="f-info"><strong>{{ f.name }}</strong><span>{{ formatSize(f.size) }} · cliquez pour changer</span></div>
+          } @else {
+            <app-icon name="upload" [size]="30" />
+            <strong>Glissez un PDF ici</strong>
+            <span>ou cliquez pour parcourir · 15 Mo max</span>
+          }
+        </label>
+
+        <div class="field">
+          <label for="title">Titre</label>
+          <input id="title" class="input" name="title" [(ngModel)]="form.title" required placeholder="Ex. : Master 2 SRT" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="type">Type</label>
+            <select id="type" class="select" name="type" [(ngModel)]="form.type" required>
+              @for (t of currentTypes(); track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label for="date">Date d'obtention</label>
+            <input id="date" class="input" type="date" name="issuedOn" [(ngModel)]="form.issuedOn" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="issuer">Émetteur <span class="opt">(facultatif)</span></label>
+          <input id="issuer" class="input" name="issuer" [(ngModel)]="form.issuer" placeholder="Ex. : ESP / UCAD, Cisco, Coursera…" />
+        </div>
+
+        @if (progress() !== null) {
+          <div class="progress"><div class="bar" [style.width.%]="progress()"></div><span>{{ progress() }} %</span></div>
+        }
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" (click)="closeUpload()" [disabled]="progress() !== null">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="!file() || !uf.valid || progress() !== null">
+          @if (progress() !== null) { <span class="spinner"></span> Envoi… } @else { <app-icon name="upload" /> Téléverser }
+        </button>
+      </div>
+    </form>
+  </div>
+}
+
+<!-- ===================== Modale : suppression ===================== -->
+@if (toDelete(); as d) {
+  <div class="overlay" (click)="toDelete.set(null)">
+    <div class="modal sm" (click)="$event.stopPropagation()">
+      <div class="modal-head danger"><h3>Supprimer ce document ?</h3><p>Cette action est définitive.</p></div>
+      <div class="modal-body"><p class="confirm-txt">« <strong>{{ d.title }}</strong> » sera supprimé du stockage et de la base.</p></div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" (click)="toDelete.set(null)">Annuler</button>
+        <button class="btn btn-danger" (click)="confirmDelete()" [disabled]="deleting()">
+          @if (deleting()) { <span class="spinner"></span> } @else { <app-icon name="trash" /> } Supprimer
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ===================== Modale : approbation ===================== -->
+@if (approving(); as t) {
+  <div class="overlay" (click)="approving.set(null)">
+    <div class="modal sm" (click)="$event.stopPropagation()">
+      <div class="modal-head"><h3>{{ isActive(t) ? 'Prolonger l’accès' : 'Approuver le ticket' }}</h3><p>{{ t.displayName }} · {{ t.email }}</p></div>
+      <div class="modal-body">
+        <p class="label">Durée d'accès à la vitrine (à partir de maintenant)</p>
+        <p class="hint-mail"><app-icon name="send" [size]="14" /> Le lien d'accès sera envoyé par e-mail à {{ t.email }}.</p>
+        <div class="durations">
+          @for (o of durations; track o.h) {
+            <button type="button" class="dur" [class.on]="duration === o.h" (click)="duration = o.h">{{ o.label }}</button>
+          }
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" (click)="approving.set(null)">Annuler</button>
+        <button class="btn btn-ok" (click)="approve()" [disabled]="busyTicket() === t.id"><app-icon name="check" /> Valider</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (viewing(); as v) {
+  <app-pdf-viewer [doc]="v" (closed)="viewing.set(null)" />
+}

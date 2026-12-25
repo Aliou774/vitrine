@@ -1,0 +1,299 @@
+/* =====================================================================
+   Modèles de CV — format A4. Variables : --a (couleur principale), --b (seconde)
+   ===================================================================== */
+
+.cv-page {
+  --soft: color-mix(in srgb, var(--a) 7%, white);
+  --soft2: color-mix(in srgb, var(--a) 14%, white);
+  --line: color-mix(in srgb, var(--a) 18%, white);
+  --ink: #1d2433;
+  --mute: #6b7280;
+  position: relative;
+  width: 210mm;
+  min-height: 297mm;
+  box-sizing: border-box;
+  display: grid;
+  align-items: stretch;
+  overflow: hidden;
+  background: #fff;
+  color: var(--ink);
+  font-family: 'Lato', system-ui, sans-serif;
+  font-size: 9.6pt;
+  line-height: 1.45;
+  text-align: left;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+
+  *, *::before, *::after { box-sizing: border-box; }
+  h1, h2, h3, p, ul { margin: 0; }
+  ul { padding: 0; list-style: none; }
+}
+
+/* ---------------- Mises en page ---------------- */
+.cv-l-sidebar-left { grid-template-columns: 35% 1fr; }
+.cv-l-sidebar-right { grid-template-columns: 1fr 34%; }
+.cv-l-sidebar-right .cv-side { grid-column: 2; grid-row: 1; }
+.cv-l-sidebar-right .cv-main { grid-column: 1; grid-row: 1; }
+.cv-l-single { grid-template-columns: 1fr; align-content: start; }
+.cv-l-banner { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+.cv-cols { display: grid; grid-template-columns: 1fr 35%; }
+
+.cv-side { padding: 14mm 8mm 12mm; }
+.cv-main { padding: 14mm 12mm 12mm; min-width: 0; }
+.cv-l-single .cv-main { padding: 4mm 16mm 14mm; }
+.cv-cols .cv-main { padding: 9mm 10mm 12mm 14mm; }
+.cv-cols .cv-side { padding: 9mm 9mm 12mm; }
+
+/* ---------------- Éléments communs ---------------- */
+.cv-head { margin-bottom: 7mm; }
+.cv-l-single .cv-head { display: flex; gap: 7mm; align-items: center; padding: 15mm 16mm 6mm; margin: 0; }
+.cv-banner { display: flex; gap: 8mm; align-items: center; padding: 11mm 14mm; }
+
+.cv-name { font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 26pt; line-height: 1.05; letter-spacing: .01em; color: var(--a); }
+.cv-name span { color: inherit; }
+.cv-title { margin-top: 3pt; font-weight: 900; font-size: 10.5pt; letter-spacing: .08em; text-transform: uppercase; color: var(--b); }
+
+.cv-photo {
+  flex-shrink: 0;
+  width: 34mm; height: 34mm;
+  margin: 0 auto 8mm;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid; place-items: center;
+  background: var(--soft2);
+  img { width: 100%; height: 100%; object-fit: cover; display: block; }
+}
+.cv-l-single .cv-photo, .cv-banner .cv-photo { margin: 0; }
+.cv-initials { font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 24pt; color: var(--a); }
+
+.cv-sec { margin-bottom: 10pt; }
+.cv-h {
+  font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 11.5pt;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--a);
+  margin-bottom: 6pt;
+}
+.cv-item { margin-bottom: 7pt; break-inside: avoid; }
+.cv-item-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8pt; }
+.cv-item-head h3 { font-size: 10.3pt; font-weight: 900; line-height: 1.25; }
+.cv-dates { font-size: 8.3pt; font-weight: 700; color: var(--mute); white-space: nowrap; }
+.cv-org { margin-top: 1pt; font-weight: 700; color: var(--a); font-size: 9.3pt; }
+.cv-org span { color: var(--mute); font-weight: 400; }
+.cv-bullets { margin-top: 2.5pt; padding-left: 10pt; list-style: disc; }
+.cv-bullets li { margin-bottom: 1.5pt; }
+.cv-bullets li::marker { color: var(--b); }
+.cv-details { margin-top: 2pt; color: #4b5563; white-space: pre-line; }
+.cv-summary { white-space: pre-line; text-align: justify; }
+
+.cv-contact { display: grid; gap: 4.5pt; }
+.cv-contact li { display: flex; gap: 6pt; align-items: center; overflow-wrap: anywhere; font-size: 8.8pt; }
+.cv-contact app-icon { flex-shrink: 0; color: var(--b); }
+.cv-contact.inline { display: flex; flex-wrap: wrap; gap: 3pt 12pt; margin-top: 7pt; }
+
+.cv-skills { display: grid; gap: 5pt; }
+.cv-skills li { display: grid; gap: 2.5pt; }
+.cv-skill-name { font-weight: 700; font-size: 9pt; }
+.cv-level { position: relative; display: flex; gap: 3pt; align-items: center; }
+.cv-level b { width: 7pt; height: 7pt; border-radius: 50%; background: var(--line); }
+.cv-level b.on { background: var(--a); }
+.cv-level i { display: none; }
+
+/* variante barres */
+.cv-t-moderne, .cv-t-tech, .cv-t-compact, .cv-t-executif {
+  .cv-level { height: 4pt; border-radius: 4pt; background: var(--line); overflow: hidden; }
+  .cv-level b { display: none; }
+  .cv-level i { display: block; height: 100%; background: var(--a); border-radius: 4pt; }
+}
+
+.cv-langs { display: grid; gap: 4pt; }
+.cv-langs li { display: flex; justify-content: space-between; gap: 6pt; font-size: 9pt; }
+.cv-langs span { color: var(--mute); font-size: 8.4pt; text-align: right; }
+.cv-certs { display: grid; gap: 5pt; }
+.cv-certs li { display: grid; font-size: 9pt; }
+.cv-certs span { color: var(--mute); font-size: 8.4pt; }
+.cv-chips { display: flex; flex-wrap: wrap; gap: 4pt; }
+.cv-chips li { padding: 1.5pt 7pt; border-radius: 20pt; background: var(--soft2); color: var(--a); font-weight: 700; font-size: 8.4pt; }
+
+/* barre latérale sombre (texte clair) */
+%dark-side {
+  color: #fff;
+  .cv-h { color: var(--b); }
+  .cv-contact app-icon { color: var(--b); }
+  .cv-level b { background: rgba(255, 255, 255, .22); }
+  .cv-level b.on { background: var(--b); }
+  .cv-langs span, .cv-certs span { color: rgba(255, 255, 255, .7); }
+  .cv-chips li { background: rgba(255, 255, 255, .12); color: #fff; }
+  .cv-initials { color: var(--a); }
+}
+
+/* =========================== 1. DAKAR =========================== */
+.cv-t-dakar {
+  .cv-side {
+    @extend %dark-side;
+    background-color: var(--a);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M20 6 34 20 20 34 6 20Z' fill='none' stroke='white' stroke-opacity='.06' stroke-width='1.2'/%3E%3C/svg%3E");
+    border-right: 1.6mm solid var(--b);
+  }
+  .cv-photo { box-shadow: 0 0 0 1.4mm var(--b); background: #fff; }
+  .cv-head { padding-bottom: 5mm; border-bottom: 1pt solid var(--line); position: relative; }
+  .cv-head::after { content: ''; position: absolute; left: 0; bottom: -1.5pt; width: 26mm; height: 3pt; background: var(--b); }
+  .cv-name { font-size: 28pt; text-transform: uppercase; }
+  .cv-name span { color: var(--b); }
+  .cv-main .cv-h { display: flex; align-items: center; gap: 6pt; }
+  .cv-main .cv-h::before { content: ''; width: 6pt; height: 6pt; background: var(--b); transform: rotate(45deg); }
+  .cv-main .cv-dates { color: var(--b); }
+}
+
+/* ========================= 2. CLASSIQUE ========================= */
+.cv-t-classique {
+  .cv-head { flex-direction: column; text-align: center; gap: 4mm; padding-bottom: 7mm; border-bottom: 1.2pt double var(--a); margin: 0 16mm; padding-left: 0; padding-right: 0; }
+  .cv-photo { width: 26mm; height: 26mm; }
+  .cv-name { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 26pt; letter-spacing: 0; }
+  .cv-title { color: var(--mute); letter-spacing: .2em; font-size: 9pt; }
+  .cv-contact.inline { justify-content: center; }
+  .cv-main { padding-top: 7mm; }
+  .cv-h { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; text-transform: none; letter-spacing: 0; font-size: 13.5pt; padding-bottom: 2pt; border-bottom: .6pt solid #d1d5db; }
+  .cv-org { color: var(--ink); font-style: italic; font-weight: 400; }
+  .cv-skills { display: flex; flex-wrap: wrap; gap: 4pt 14pt; }
+  .cv-skills li { display: flex; gap: 6pt; align-items: center; }
+  .cv-level b { width: 5pt; height: 5pt; }
+  .cv-langs { grid-template-columns: 1fr 1fr; column-gap: 14mm; }
+}
+
+/* ========================== 3. MODERNE ========================== */
+.cv-t-moderne {
+  .cv-banner { background: var(--a); color: #fff; padding: 12mm 14mm; }
+  .cv-photo { width: 32mm; height: 32mm; border: 1.2mm solid #fff; }
+  .cv-name { color: #fff; font-size: 30pt; }
+  .cv-name span { color: var(--b); }
+  .cv-title { color: rgba(255, 255, 255, .85); }
+  .cv-side { background: var(--soft); }
+  .cv-h { display: flex; align-items: center; gap: 6pt; }
+  .cv-h::before { content: ''; width: 8pt; height: 8pt; border-radius: 2pt; background: var(--b); }
+}
+
+/* ========================== 4. MINIMAL ========================== */
+.cv-t-minimal {
+  .cv-head { flex-direction: row-reverse; justify-content: space-between; padding: 20mm 18mm 8mm; }
+  .cv-photo { width: 26mm; height: 26mm; border-radius: 4mm; }
+  .cv-name { font-family: 'Lato', sans-serif; font-weight: 900; color: #111; font-size: 27pt; letter-spacing: -.01em; }
+  .cv-title { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12pt; color: var(--a); }
+  .cv-contact.inline { color: var(--mute); }
+  .cv-contact app-icon { color: var(--mute); }
+  .cv-main { padding: 2mm 18mm 16mm; }
+  .cv-sec { display: grid; grid-template-columns: 34mm 1fr; column-gap: 6mm; border-top: .5pt solid #e5e7eb; padding-top: 7pt; margin-bottom: 9pt; }
+  .cv-sec > * { grid-column: 2; }
+  .cv-h { grid-column: 1; grid-row: 1 / span 40; font-family: 'Lato', sans-serif; font-size: 7.8pt; letter-spacing: .25em; color: #9ca3af; font-weight: 700; }
+  .cv-org { color: #374151; }
+  .cv-bullets li::marker { color: #9ca3af; }
+  .cv-chips li { background: none; border: .6pt solid #d1d5db; color: #374151; font-weight: 400; }
+  .cv-level b.on { background: #374151; }
+}
+
+/* ======================== 5. CHRONOLOGIE ======================== */
+.cv-t-chronologie {
+  .cv-side { background: var(--soft); border-left: 1.2mm solid var(--a); }
+  .cv-photo { box-shadow: 0 0 0 1mm #fff, 0 0 0 1.5mm var(--a); }
+  .cv-name { font-size: 28pt; }
+  .cv-title { color: var(--a); opacity: .85; }
+  .cv-sec-timeline .cv-h { margin-bottom: 8pt; }
+  .cv-sec-timeline .cv-item { position: relative; padding-left: 7mm; margin-bottom: 0; padding-bottom: 8pt; border-left: 1.2pt solid var(--line); margin-left: 2mm; }
+  .cv-sec-timeline .cv-item::before { content: ''; position: absolute; left: -4.6pt; top: 1pt; width: 8pt; height: 8pt; border-radius: 50%; background: #fff; border: 2pt solid var(--a); }
+  .cv-sec-timeline .cv-item-head { flex-direction: column-reverse; align-items: flex-start; gap: 2pt; }
+  .cv-sec-timeline .cv-dates { background: var(--a); color: #fff; border-radius: 3pt; padding: 1pt 6pt; font-size: 7.8pt; }
+}
+
+/* ========================== 6. EXÉCUTIF ========================= */
+.cv-t-executif {
+  .cv-banner { background: color-mix(in srgb, var(--a) 75%, black); color: #fff; border-bottom: 2mm solid var(--b); padding: 12mm 14mm; }
+  .cv-photo { width: 32mm; height: 38mm; border-radius: 2mm; border: .8mm solid var(--b); }
+  .cv-name { font-family: 'Playfair Display', Georgia, serif; color: #fff; font-size: 30pt; letter-spacing: 0; }
+  .cv-title { color: var(--b); letter-spacing: .2em; }
+  .cv-cols { grid-template-columns: 35% 1fr; }
+  .cv-side { grid-column: 1; grid-row: 1; border-right: .6pt solid #e5e7eb; background: #fafafa; }
+  .cv-main { grid-column: 2; grid-row: 1; }
+  .cv-h { display: flex; align-items: center; gap: 6pt; font-size: 10.5pt; letter-spacing: .16em; }
+  .cv-h::after { content: ''; flex: 1; height: .8pt; background: var(--b); opacity: .7; }
+}
+
+/* ============================ 7. TECH =========================== */
+.cv-t-tech {
+  font-size: 9.3pt;
+  .cv-side { @extend %dark-side; background: color-mix(in srgb, var(--a) 30%, #12141c); }
+  .cv-photo { border-radius: 3mm; box-shadow: 0 0 0 .8mm var(--b); }
+  .cv-name, .cv-h, .cv-dates, .cv-title, .cv-chips li, .cv-langs span { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .cv-name { font-weight: 700; font-size: 22pt; color: #12141c; letter-spacing: -.02em; }
+  .cv-name span { color: var(--a); }
+  .cv-title { text-transform: none; letter-spacing: 0; color: var(--a); }
+  .cv-title::before { content: '> '; color: var(--b); }
+  .cv-h { text-transform: lowercase; letter-spacing: 0; font-weight: 700; font-size: 10.5pt; }
+  .cv-h::before { content: '// '; color: var(--b); }
+  .cv-side .cv-level { background: rgba(255, 255, 255, .15); }
+  .cv-side .cv-level i { background: var(--b); }
+  .cv-chips li { border-radius: 3pt; }
+  .cv-main .cv-chips li { background: var(--soft2); }
+  .cv-org { color: #12141c; }
+  .cv-dates { color: var(--a); font-weight: 400; }
+}
+
+/* =========================== 8. ÉLÉGANT ========================= */
+.cv-t-elegant {
+  background: #fbf8f1;
+  .cv-side { border-right: .7pt solid var(--b); text-align: center; }
+  .cv-photo { box-shadow: 0 0 0 1.2mm #fbf8f1, 0 0 0 1.7mm var(--b); width: 36mm; height: 36mm; }
+  .cv-contact li { justify-content: center; }
+  .cv-langs li { justify-content: center; gap: 8pt; }
+  .cv-skills li { justify-items: center; }
+  .cv-chips { justify-content: center; }
+  .cv-head { text-align: center; padding-bottom: 6mm; position: relative; }
+  .cv-head::after { content: '◆'; display: block; margin-top: 4mm; color: var(--b); font-size: 8pt; letter-spacing: 0; background: linear-gradient(var(--b), var(--b)) left center / 40% .6pt no-repeat, linear-gradient(var(--b), var(--b)) right center / 40% .6pt no-repeat; }
+  .cv-name { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; letter-spacing: 0; font-size: 30pt; }
+  .cv-title { color: var(--b); letter-spacing: .3em; font-size: 8.8pt; }
+  .cv-h { font-family: 'Playfair Display', Georgia, serif; font-style: italic; text-transform: none; letter-spacing: 0; font-size: 14pt; font-weight: 600; }
+  .cv-main .cv-h { border-bottom: .6pt solid var(--b); padding-bottom: 2pt; }
+  .cv-chips li { background: none; border: .6pt solid var(--b); color: var(--a); }
+}
+
+/* =========================== 9. COMPACT ========================= */
+.cv-t-compact {
+  font-size: 8.7pt;
+  line-height: 1.38;
+  .cv-side { background: var(--soft); padding: 10mm 7mm; }
+  .cv-main { padding: 10mm 9mm; }
+  .cv-photo { width: 26mm; height: 26mm; margin-bottom: 6mm; }
+  .cv-head { margin-bottom: 5mm; padding-bottom: 3mm; border-bottom: 2pt solid var(--a); }
+  .cv-name { font-size: 22pt; }
+  .cv-h { display: inline-block; background: var(--a); color: #fff; padding: 1pt 6pt; font-size: 8.8pt; border-radius: 2pt; margin-bottom: 5pt; }
+  .cv-sec { margin-bottom: 8pt; }
+  .cv-item { margin-bottom: 5pt; }
+  .cv-item-head h3 { font-size: 9.4pt; }
+}
+
+/* =========================== 10. CRÉATIF ======================== */
+.cv-t-creatif {
+  &::before {
+    content: ''; position: absolute; z-index: 0;
+    top: -38mm; left: -26mm; width: 175mm; height: 108mm;
+    background: var(--a); transform: rotate(-9deg); border-bottom: 3mm solid var(--b);
+  }
+  .cv-main, .cv-side { position: relative; z-index: 1; }
+  .cv-head { min-height: 60mm; padding-top: 4mm; margin-bottom: 8mm; }
+  .cv-name { color: #fff; font-size: 38pt; text-transform: uppercase; line-height: .98; }
+  .cv-name span { display: block; color: var(--b); }
+  .cv-title { color: #fff; opacity: .9; margin-top: 6pt; }
+  .cv-side { padding-top: 18mm; }
+  .cv-photo { width: 40mm; height: 40mm; border: 1.8mm solid #fff; box-shadow: 0 2mm 6mm rgba(0, 0, 0, .18); }
+  .cv-h { border-left: 3.5pt solid var(--b); padding-left: 6pt; line-height: 1.1; }
+}
+
+/* ======================= Impression / PDF ======================= */
+#cv-print-root { display: none; }
+
+@media print {
+  @page { size: A4; margin: 0; }
+  body.print-cv {
+    background: #fff !important;
+    > *:not(#cv-print-root) { display: none !important; }
+    #cv-print-root { display: block; }
+    .cv-page { margin: 0; box-shadow: none; }
+  }
+}

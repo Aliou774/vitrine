@@ -1,0 +1,70 @@
+/* Styles communs aux pages connectées (en-tête de page, chips, titres) */
+
+:host {
+  display: block;
+}
+
+.page-head {
+  background: var(--navy);
+  background-image: var(--pattern-dark);
+  color: #fff;
+  padding: 44px 0 96px;
+  border-bottom: 4px solid var(--gold);
+  h1 {
+    font-size: clamp(2rem, 5vw, 3rem);
+    margin: 6px 0 8px;
+  }
+  .lead {
+    margin: 0;
+    color: #c8d1ea;
+    max-width: 640px;
+  }
+}
+
+.body {
+  margin-top: -60px;
+  position: relative;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.7rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.chip {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--navy);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  transition: all 0.15s;
+  b {
+    font-size: 0.78rem;
+    background: var(--field);
+    border-radius: 999px;
+    padding: 1px 8px;
+  }
+  &:hover { border-color: var(--navy); }
+  &.on {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+    b { background: var(--gold); color: var(--navy-900); }
+  }
+}

@@ -1,0 +1,125 @@
+:host {
+  display: block;
+  padding: 56px 16px 24px;
+}
+
+.banner-card {
+  max-width: 670px;
+  margin: 0 auto;
+}
+
+/* ---- bloc visiteur ---- */
+.visitor {
+  padding: 30px 48px 28px;
+  background: var(--gold-100);
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.6rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin: 6px 0 8px;
+  }
+  p {
+    margin: 0 auto 20px;
+    max-width: 470px;
+    color: var(--ink-2);
+  }
+  .btn {
+    width: 100%;
+  }
+  .follow {
+    display: inline-block;
+    margin-top: 14px;
+    font-weight: 900;
+    color: var(--navy);
+  }
+  @media (max-width: 600px) {
+    padding: 24px 20px;
+  }
+}
+
+.form {
+  padding: 34px 48px 36px;
+  @media (max-width: 600px) {
+    padding: 28px 20px 24px;
+  }
+}
+
+.form-head {
+  text-align: center;
+  margin-bottom: 26px;
+  h2 {
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--navy);
+    letter-spacing: -0.01em;
+  }
+  p {
+    margin: 8px 0 0;
+    color: var(--ink-2);
+    font-size: 1.05rem;
+  }
+}
+
+.submit {
+  margin-top: 8px;
+}
+
+.secure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+/* ---- confirmations ---- */
+.sent {
+  text-align: center;
+  padding: 6px 0 4px;
+  h3 {
+    font-size: 1.4rem;
+    font-weight: 900;
+    margin: 14px 0 8px;
+  }
+  p {
+    color: var(--ink-2);
+    margin: 0 auto 10px;
+    max-width: 460px;
+  }
+  .small {
+    font-size: 0.88rem;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+}
+
+.sent-icon {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+  font-weight: 900;
+  color: var(--navy);
+  text-decoration: none;
+  &:hover { text-decoration: underline; }
+}

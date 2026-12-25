@@ -1,0 +1,47 @@
+<header class="topbar">
+  <div class="container bar">
+    <a class="logo" routerLink="/">
+      <span class="logo-title">{{ brand.title }}</span>
+      <span class="logo-sub">{{ brand.subtitle }}</span>
+    </a>
+
+    <nav class="right">
+      @if (auth.profile(); as p) {
+        @if (p.role === 'visitor') {
+          <a class="btn btn-ghost-light sm" routerLink="/visite"><app-icon name="ticket" [size]="16" /> Mon ticket</a>
+        } @else {
+          @if (p.role === 'admin') {
+            <span class="role-chip"><app-icon name="shield" [size]="14" /> Administrateur</span>
+          }
+          <div class="who">
+            <span class="avatar">{{ initials(p.displayName || p.email) }}</span>
+            <span class="name">{{ p.displayName || p.email }}</span>
+          </div>
+          <button class="btn btn-ghost-light sm" (click)="logout()">
+            <app-icon name="logout" [size]="16" /> <span class="hide-sm">Déconnexion</span>
+          </button>
+        }
+      } @else if (auth.profile() === null) {
+        <a class="btn btn-ghost-light sm" routerLink="/connexion">Se connecter</a>
+      }
+    </nav>
+  </div>
+</header>
+
+<main>
+  <router-outlet />
+</main>
+
+<footer class="foot">
+  <div class="tricolor sm"><i class="g"></i><i class="y"></i><i class="d"></i><i class="y"></i><i class="r"></i></div>
+  <p>© {{ year }} {{ brand.owner }} · Documents vérifiables · Accès sur ticket</p>
+</footer>
+
+<div class="toasts" aria-live="polite">
+  @for (t of toast.toasts(); track t.id) {
+    <div class="toast" [class]="t.kind" (click)="toast.dismiss(t.id)">
+      <app-icon [name]="t.kind === 'error' ? 'x' : t.kind === 'success' ? 'check' : 'clock'" />
+      <span>{{ t.text }}</span>
+    </div>
+  }
+</div>

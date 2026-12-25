@@ -1,0 +1,176 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+
+    // ---------------------------------------------------------------- Admin
+    // Compte admin : connecté par e-mail/mot de passe (pas anonyme) et role == 'admin'
+    function isAdminAccount() {
+      return signedIn()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && get(/databases/$(database)/documents/users/$(me())).data.role == 'admin';
+    }
+    // Session admin DÉVERROUILLÉE par le code secret :
+    // preuve enregistrée pour CETTE connexion (même auth_time), il y a moins de 12 h.
+    function unlockDoc() { return get(/databases/$(database)/documents/unlock/$(me())).data; }
+    function isAdmin() {
+      return isAdminAccount()
+        && exists(/databases/$(database)/documents/unlock/$(me()))
+        && unlockDoc().authTime == request.auth.token.auth_time
+        && unlockDoc().at > request.time - duration.value(12, 'h');
+    }
+
+    // -------------------------------------------------------------- Visiteur
+    function hasGrant() { return signedIn() && exists(/databases/$(database)/documents/access/$(me())); }
+    function grant() { return get(/databases/$(database)/documents/access/$(me())).data; }
+    function ticketOf(id) { return get(/databases/$(database)/documents/tickets/$(id)).data; }
+    function shareOf(id) { return get(/databases/$(database)/documents/shares/$(id)).data; }
+    function ticketValid(id) {
+      return ticketOf(id).status == 'approved' && ticketOf(id).expiresAt > request.time;
+    }
+    function shareValid(id) {
+      return shareOf(id).active == true && shareOf(id).expiresAt > request.time;
+    }
+    // Accès à la vitrine : ticket validé non expiré OU lien de partage actif
+    function hasAccess() {
+      return hasGrant()
+        && ((grant().kind == 'ticket' && ticketValid(grant().ref))
+            || (grant().kind == 'share' && shareValid(grant().ref)));
+    }
+
+    // ---------------------------------------------------------- Profils
+    match /users/{uid} {
+      allow read: if signedIn() && (me() == uid || isAdmin());
+      allow create, delete: if false;
+      allow update: if isAdmin() && request.resource.data.role == resource.data.role;
+    }
+
+    // ------------------------------------------------------ Code secret
+    // Sel : lisible par l'admin, créé une seule fois
+    match /codeSalts/{uid} {
+      allow read: if isAdminAccount() && me() == uid;
+      allow create: if isAdminAccount() && me() == uid
+        && request.resource.data.keys().hasOnly(['salt'])
+        && request.resource.data.salt is string && request.resource.data.salt.size() == 32;
+      allow update, delete: if false;
+    }
+    // Hachés du code et de la clé de secours : JAMAIS lisibles depuis l'application
+    match /codes/{uid} {
+      allow read: if false;
+      allow create: if isAdminAccount() && me() == uid
+        && request.resource.data.keys().hasOnly(['hash', 'recoveryHash', 'updatedAt'])
+        && request.resource.data.hash is string && request.resource.data.hash.size() == 64
+        && request.resource.data.recoveryHash is string && request.resource.data.recoveryHash.size() == 64;
+      // changement : session déverrouillée, ou preuve de la clé de secours actuelle
+      allow update: if isAdminAccount() && me() == uid
+        && request.resource.data.keys().hasOnly(['hash', 'recoveryHash', 'recoveryProof', 'updatedAt'])
+        && request.resource.data.hash is string && request.resource.data.hash.size() == 64
+        && request.resource.data.recoveryHash is string && request.resource.data.recoveryHash.size() == 64
+        && (isAdmin() || request.resource.data.get('recoveryProof', '') == resource.data.recoveryHash);
+      allow delete: if false;
+    }
+    // Déverrouillage : accepté seulement si la preuve correspond au haché enregistré
+    match /unlock/{uid} {
+      allow read: if isAdminAccount() && me() == uid
+        && resource.data.authTime == request.auth.token.auth_time;
+      allow create, update: if isAdminAccount() && me() == uid
+        && request.resource.data.keys().hasOnly(['proof', 'authTime', 'at'])
+        && request.resource.data.proof == get(/databases/$(database)/documents/codes/$(uid)).data.hash
+        && request.resource.data.authTime == request.auth.token.auth_time
+        && request.resource.data.at == request.time;
+      allow delete: if signedIn() && me() == uid;
+    }
+
+    // -------------------------------------------------------- Documents
+    match /documents/{docId} {
+      // visible des visiteurs : catégorie publique ou document privé publié (shared)
+      allow read: if isAdmin()
+        || ((resource.data.category == 'public' || resource.data.get('shared', false) == true) && hasAccess());
+      allow write: if isAdmin();
+
+      match /chunks/{chunkId} {
+        allow read: if isAdmin()
+          || (hasAccess()
+              && (get(/databases/$(database)/documents/documents/$(docId)).data.category == 'public'
+                  || get(/databases/$(database)/documents/documents/$(docId)).data.get('shared', false) == true));
+        allow write: if isAdmin();
+      }
+    }
+
+    // ---------------------------------------------------------- Galerie
+    // Dossiers : publics visibles avec un lien actif ou un ticket valide
+    match /albums/{albumId} {
+      allow read: if isAdmin() || (resource.data.visibility == 'public' && hasAccess());
+      allow write: if isAdmin();
+    }
+    // Photos/vidéos : `public` recopie la visibilité du dossier
+    match /media/{mediaId} {
+      allow read: if isAdmin() || (resource.data.public == true && hasAccess());
+      allow write: if isAdmin();
+
+      match /chunks/{chunkId} {
+        allow read: if isAdmin()
+          || (hasAccess()
+              && get(/databases/$(database)/documents/media/$(mediaId)).data.public == true);
+        allow write: if isAdmin();
+      }
+    }
+
+    // --------------------------------------------------------------- CV
+    match /cvs/{cvId} {
+      allow read: if isAdmin()
+        || (hasGrant() && grant().kind == 'share'
+            && shareValid(grant().ref) && shareOf(grant().ref).cvId == cvId);
+      allow write: if isAdmin();
+    }
+
+    // --------------------------------------------- Liens de partage (QR)
+    match /shares/{shareId} {
+      allow read: if isAdmin()
+        || (hasGrant() && grant().kind == 'share' && grant().ref == shareId);
+      allow write: if isAdmin();
+    }
+
+    // ---------------------------------------------------------- Tickets
+    match /tickets/{ticketId} {
+      allow create: if signedIn()
+        && request.resource.data.uid == me()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(
+             ['uid', 'displayName', 'email', 'organization', 'reason', 'key', 'status', 'createdAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 100
+        && request.resource.data.email is string
+        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && request.resource.data.organization is string
+        && request.resource.data.organization.size() <= 120
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 500
+        && request.resource.data.key is string
+        && request.resource.data.key.size() >= 24;
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.uid == me())
+        || (hasGrant() && grant().kind == 'ticket' && grant().ref == ticketId);
+      allow update, delete: if isAdmin();
+    }
+
+    // -------------------------------------------- Accès (cumul visiteurs)
+    // Créé par le visiteur avec la clé secrète reçue (lien du ticket ou QR du CV)
+    match /access/{uid} {
+      allow read: if signedIn() && (me() == uid || isAdmin());
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['kind', 'ref', 'key', 'claimedAt'])
+        && request.resource.data.claimedAt == request.time
+        && ((request.resource.data.kind == 'ticket'
+              && ticketOf(request.resource.data.ref).key == request.resource.data.key
+              && ticketOf(request.resource.data.ref).status == 'approved')
+            || (request.resource.data.kind == 'share'
+              && shareOf(request.resource.data.ref).key == request.resource.data.key
+              && shareValid(request.resource.data.ref)));
+      allow delete: if signedIn() && (me() == uid || isAdmin());
+    }
+  }
+}

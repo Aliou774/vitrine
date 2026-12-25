@@ -1,0 +1,277 @@
+@if (notFound()) {
+  <div class="container nf">
+    <div class="card empty">
+      <div class="empty-icon"><app-icon name="file" [size]="28" /></div>
+      <h4>CV introuvable</h4>
+      <p>Ce CV a peut-être été supprimé.</p>
+      <a class="btn btn-primary" routerLink="/admin" [queryParams]="{ onglet: 'cvs' }" style="margin-top: 16px">Retour à mes CV</a>
+    </div>
+  </div>
+} @else if (cv(); as c) {
+  <!-- ====================== Barre d'outils ====================== -->
+  <div class="toolbar">
+    <div class="container tb">
+      <button class="icon-btn" (click)="back()" title="Retour" aria-label="Retour à mes CV"><app-icon name="back" /></button>
+      <div class="label-wrap">
+        <span class="eyebrow">Étiquette du CV</span>
+        <input class="label-input" [(ngModel)]="c.label" (input)="touch()" maxlength="60" aria-label="Étiquette du CV" />
+      </div>
+      <span class="state" [class]="state()">
+        @switch (state()) {
+          @case ('saved') { <app-icon name="check" [size]="14" /> Enregistré }
+          @case ('saving') { <span class="spinner"></span> Enregistrement… }
+          @case ('dirty') { Modifications non enregistrées }
+          @default { <app-icon name="x" [size]="14" /> Erreur d’enregistrement }
+        }
+      </span>
+      <div class="tb-acts">
+        <button class="btn btn-outline sm" (click)="download()"><app-icon name="printer" [size]="16" /> <span class="hide-sm">PDF</span></button>
+        <button class="btn btn-primary sm" (click)="save()" [disabled]="state() === 'saving'"><app-icon name="save" [size]="16" /> <span class="hide-sm">Enregistrer</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container editor">
+    <!-- ====================== Colonne formulaire ====================== -->
+    <div class="left">
+      <nav class="seg-tabs">
+        <button [class.on]="tab() === 'form'" (click)="tab.set('form')"><app-icon name="edit" [size]="16" /> Contenu</button>
+        <button [class.on]="tab() === 'design'" (click)="tab.set('design')"><app-icon name="palette" [size]="16" /> Modèle & couleurs</button>
+      </nav>
+
+      @if (tab() === 'design') {
+        <section class="card block">
+          <h3>Modèle <small>{{ templateName() }}</small></h3>
+          <div class="gallery">
+            @for (th of thumbs(); track th.t.id) {
+              <button class="thumb" [class.on]="c.template === th.t.id" (click)="setTemplate(th.t.id)" [title]="th.t.description">
+                <app-cv-preview [cv]="th.cv" [maxHeight]="190" />
+                <span class="tname">{{ th.t.name }}</span>
+              </button>
+            }
+          </div>
+        </section>
+        <section class="card block">
+          <h3>Couleurs</h3>
+          <div class="swatches">
+            @for (a of accents; track a.id) {
+              <button class="sw" [class.on]="c.accent === a.id" (click)="setAccent(a.id)" [title]="a.name">
+                <span class="dot" [style.background]="a.main"><i [style.background]="a.second"></i></span>
+                <span>{{ a.name }}</span>
+              </button>
+            }
+          </div>
+        </section>
+      } @else {
+        <form class="form" (input)="touch()" (change)="touch()" (submit)="$event.preventDefault()">
+          <!-- Étiquette -->
+          <section class="card block">
+            <h3><app-icon name="layers" [size]="18" /> Cible de ce CV</h3>
+            <p class="help">L’étiquette distingue vos CV : ARTP, génie civil, développeur… Elle n’apparaît pas sur le CV.</p>
+            <div class="chips">
+              @for (s of labelSuggestions; track s) {
+                <button type="button" class="chip" [class.on]="c.label === s" (click)="c.label = s; touch()">{{ s }}</button>
+              }
+            </div>
+          </section>
+
+          <!-- Identité -->
+          <section class="card block">
+            <h3><app-icon name="user" [size]="18" /> Identité</h3>
+            <div class="photo-row">
+              <div class="photo">
+                @if (c.photo) { <img [src]="c.photo" alt="Photo" /> } @else { <app-icon name="image" [size]="30" /> }
+              </div>
+              <div class="photo-acts">
+                <label class="btn btn-outline sm">
+                  <input type="file" accept="image/*" class="sr-only" (change)="pickPhoto($any($event.target).files); $any($event.target).value = ''" />
+                  <app-icon name="upload" [size]="15" /> {{ c.photo ? 'Changer la photo' : 'Choisir une photo' }}
+                </label>
+                @if (c.photo) { <button type="button" class="btn btn-outline sm" (click)="removePhoto()"><app-icon name="trash" [size]="15" /> Retirer</button> }
+                <span class="hint">Recadrée automatiquement en carré.</span>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>Prénom(s)</label><input class="input" name="fn" [(ngModel)]="d.firstName" /></div>
+              <div class="field"><label>Nom</label><input class="input" name="ln" [(ngModel)]="d.lastName" /></div>
+            </div>
+            <div class="field"><label>Titre du poste visé</label><input class="input" name="tt" [(ngModel)]="d.title" placeholder="Ex. : Ingénieur réseaux et télécoms" /></div>
+          </section>
+
+          <!-- Coordonnées -->
+          <section class="card block">
+            <h3><app-icon name="mail" [size]="18" /> Coordonnées</h3>
+            <div class="grid-2">
+              <div class="field"><label>E-mail</label><input class="input" type="email" name="em" [(ngModel)]="d.email" /></div>
+              <div class="field"><label>Téléphone</label><input class="input" name="ph" [(ngModel)]="d.phone" placeholder="+221 …" /></div>
+            </div>
+            <div class="field"><label>Adresse / ville</label><input class="input" name="ad" [(ngModel)]="d.address" placeholder="Dakar, Sénégal" /></div>
+            <div class="grid-2">
+              <div class="field"><label>LinkedIn</label><input class="input" name="li" [(ngModel)]="d.linkedin" placeholder="linkedin.com/in/…" /></div>
+              <div class="field"><label>GitHub</label><input class="input" name="gh" [(ngModel)]="d.github" placeholder="github.com/…" /></div>
+            </div>
+            <div class="field"><label>Site web / portfolio</label><input class="input" name="wb" [(ngModel)]="d.website" /></div>
+          </section>
+
+          <!-- Profil -->
+          <section class="card block">
+            <h3><app-icon name="edit" [size]="18" /> Profil</h3>
+            <div class="field">
+              <textarea class="textarea" name="su" rows="5" [(ngModel)]="d.summary" maxlength="900"
+                        placeholder="3 à 5 lignes : qui vous êtes, vos points forts, ce que vous recherchez."></textarea>
+              <span class="hint">{{ d.summary.length }}/900</span>
+            </div>
+          </section>
+
+          <!-- Expériences -->
+          <section class="card block">
+            <h3><app-icon name="award" [size]="18" /> Expérience professionnelle</h3>
+            @for (e of d.experiences; track $index; let i = $index, first = $first, last = $last) {
+              <div class="item">
+                <div class="item-bar">
+                  <strong>{{ e.role || 'Nouveau poste' }}</strong>
+                  <span class="item-acts">
+                    <button type="button" class="mini" (click)="move('experiences', i, -1)" [disabled]="first" aria-label="Monter"><app-icon name="up" [size]="15" /></button>
+                    <button type="button" class="mini" (click)="move('experiences', i, 1)" [disabled]="last" aria-label="Descendre"><app-icon name="down" [size]="15" /></button>
+                    <button type="button" class="mini danger" (click)="remove('experiences', i)" aria-label="Supprimer"><app-icon name="trash" [size]="15" /></button>
+                  </span>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label>Poste</label><input class="input" [name]="'er' + i" [(ngModel)]="e.role" /></div>
+                  <div class="field"><label>Entreprise</label><input class="input" [name]="'ec' + i" [(ngModel)]="e.company" /></div>
+                </div>
+                <div class="grid-3">
+                  <div class="field"><label>Lieu</label><input class="input" [name]="'el' + i" [(ngModel)]="e.location" /></div>
+                  <div class="field"><label>Début</label><input class="input" [name]="'es' + i" [(ngModel)]="e.start" placeholder="03/2024" /></div>
+                  <div class="field"><label>Fin</label><input class="input" [name]="'ee' + i" [(ngModel)]="e.end" placeholder="vide = aujourd’hui" /></div>
+                </div>
+                <div class="field">
+                  <label>Missions et résultats</label>
+                  <textarea class="textarea" [name]="'ed' + i" rows="4" [(ngModel)]="e.description" placeholder="Une ligne = une puce"></textarea>
+                </div>
+              </div>
+            }
+            <button type="button" class="btn btn-outline sm add" (click)="add('experiences')"><app-icon name="plus" [size]="15" /> Ajouter une expérience</button>
+          </section>
+
+          <!-- Formation -->
+          <section class="card block">
+            <h3><app-icon name="award" [size]="18" /> Formation</h3>
+            @for (e of d.education; track $index; let i = $index, first = $first, last = $last) {
+              <div class="item">
+                <div class="item-bar">
+                  <strong>{{ e.degree || 'Nouvelle formation' }}</strong>
+                  <span class="item-acts">
+                    <button type="button" class="mini" (click)="move('education', i, -1)" [disabled]="first" aria-label="Monter"><app-icon name="up" [size]="15" /></button>
+                    <button type="button" class="mini" (click)="move('education', i, 1)" [disabled]="last" aria-label="Descendre"><app-icon name="down" [size]="15" /></button>
+                    <button type="button" class="mini danger" (click)="remove('education', i)" aria-label="Supprimer"><app-icon name="trash" [size]="15" /></button>
+                  </span>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label>Diplôme</label><input class="input" [name]="'dd' + i" [(ngModel)]="e.degree" placeholder="Master 2 SRT" /></div>
+                  <div class="field"><label>Établissement</label><input class="input" [name]="'ds' + i" [(ngModel)]="e.school" placeholder="ESP / UCAD" /></div>
+                </div>
+                <div class="grid-3">
+                  <div class="field"><label>Lieu</label><input class="input" [name]="'dl' + i" [(ngModel)]="e.location" /></div>
+                  <div class="field"><label>Début</label><input class="input" [name]="'db' + i" [(ngModel)]="e.start" /></div>
+                  <div class="field"><label>Fin</label><input class="input" [name]="'de' + i" [(ngModel)]="e.end" /></div>
+                </div>
+                <div class="field"><label>Détails (mention, spécialité…)</label><input class="input" [name]="'dx' + i" [(ngModel)]="e.details" /></div>
+              </div>
+            }
+            <button type="button" class="btn btn-outline sm add" (click)="add('education')"><app-icon name="plus" [size]="15" /> Ajouter une formation</button>
+          </section>
+
+          <!-- Compétences -->
+          <section class="card block">
+            <h3><app-icon name="grid" [size]="18" /> Compétences</h3>
+            @for (k of d.skills; track $index; let i = $index, first = $first, last = $last) {
+              <div class="row">
+                <input class="input" [name]="'kn' + i" [(ngModel)]="k.name" placeholder="Ex. : Cisco / routage" />
+                <div class="level">
+                  @for (n of [1, 2, 3, 4, 5]; track n) {
+                    <button type="button" class="lv" [class.on]="n <= k.level" (click)="k.level = n; touch()" [attr.aria-label]="'Niveau ' + n"></button>
+                  }
+                </div>
+                <span class="item-acts">
+                  <button type="button" class="mini" (click)="move('skills', i, -1)" [disabled]="first" aria-label="Monter"><app-icon name="up" [size]="15" /></button>
+                  <button type="button" class="mini danger" (click)="remove('skills', i)" aria-label="Supprimer"><app-icon name="trash" [size]="15" /></button>
+                </span>
+              </div>
+            }
+            <button type="button" class="btn btn-outline sm add" (click)="add('skills')"><app-icon name="plus" [size]="15" /> Ajouter une compétence</button>
+          </section>
+
+          <!-- Langues -->
+          <section class="card block">
+            <h3><app-icon name="globe" [size]="18" /> Langues</h3>
+            @for (l of d.languages; track $index; let i = $index) {
+              <div class="row">
+                <input class="input" [name]="'ln' + i" [(ngModel)]="l.name" placeholder="Français" />
+                <select class="select" [name]="'lv' + i" [(ngModel)]="l.level">
+                  @for (o of langLevels; track o) { <option [value]="o">{{ o }}</option> }
+                </select>
+                <button type="button" class="mini danger" (click)="remove('languages', i)" aria-label="Supprimer"><app-icon name="trash" [size]="15" /></button>
+              </div>
+            }
+            <button type="button" class="btn btn-outline sm add" (click)="add('languages')"><app-icon name="plus" [size]="15" /> Ajouter une langue</button>
+          </section>
+
+          <!-- Certifications -->
+          <section class="card block">
+            <h3><app-icon name="shield" [size]="18" /> Certifications</h3>
+            @for (x of d.certifications; track $index; let i = $index) {
+              <div class="row three">
+                <input class="input" [name]="'cn' + i" [(ngModel)]="x.name" placeholder="CCNA" />
+                <input class="input" [name]="'ci' + i" [(ngModel)]="x.issuer" placeholder="Cisco" />
+                <input class="input yr" [name]="'cy' + i" [(ngModel)]="x.year" placeholder="2025" />
+                <button type="button" class="mini danger" (click)="remove('certifications', i)" aria-label="Supprimer"><app-icon name="trash" [size]="15" /></button>
+              </div>
+            }
+            <button type="button" class="btn btn-outline sm add" (click)="add('certifications')"><app-icon name="plus" [size]="15" /> Ajouter une certification</button>
+          </section>
+
+          <!-- Projets -->
+          <section class="card block">
+            <h3><app-icon name="layers" [size]="18" /> Projets</h3>
+            @for (p of d.projects; track $index; let i = $index) {
+              <div class="item">
+                <div class="item-bar">
+                  <strong>{{ p.name || 'Nouveau projet' }}</strong>
+                  <button type="button" class="mini danger" (click)="remove('projects', i)" aria-label="Supprimer"><app-icon name="trash" [size]="15" /></button>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label>Nom</label><input class="input" [name]="'pn' + i" [(ngModel)]="p.name" placeholder="EnergyIQ" /></div>
+                  <div class="field"><label>Lien</label><input class="input" [name]="'pl' + i" [(ngModel)]="p.link" /></div>
+                </div>
+                <div class="field"><label>Description</label><textarea class="textarea" rows="3" [name]="'pd' + i" [(ngModel)]="p.description"></textarea></div>
+              </div>
+            }
+            <button type="button" class="btn btn-outline sm add" (click)="add('projects')"><app-icon name="plus" [size]="15" /> Ajouter un projet</button>
+          </section>
+
+          <!-- Intérêts -->
+          <section class="card block">
+            <h3><app-icon name="award" [size]="18" /> Centres d’intérêt</h3>
+            <div class="field">
+              <input class="input" name="in" [(ngModel)]="d.interests" placeholder="Séparés par des virgules : football, lecture, domotique" />
+            </div>
+          </section>
+        </form>
+      }
+    </div>
+
+    <!-- ====================== Aperçu ====================== -->
+    <div class="right">
+      <div class="preview-head">
+        <span><app-icon name="eye" [size]="16" /> Aperçu — modèle {{ templateName() }}</span>
+        <button class="btn btn-gold sm" (click)="download()"><app-icon name="download" [size]="15" /> Télécharger en PDF</button>
+      </div>
+      <div class="sheet shadowed">
+        <app-cv-preview #preview [cv]="c" />
+      </div>
+    </div>
+  </div>
+} @else {
+  <div class="container nf"><div class="empty"><span class="spinner lg"></span></div></div>
+}

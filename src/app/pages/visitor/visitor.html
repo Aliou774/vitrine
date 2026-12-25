@@ -1,0 +1,144 @@
+<section class="page-head">
+  <div class="container">
+    <p class="eyebrow">Espace visiteur</p>
+    <h1 class="display">
+      @if (ticket(); as t) { Bonjour {{ t.displayName }} } @else { Vitrine }
+    </h1>
+    <p class="lead">Diplômes, certificats et attestations, consultables pendant la durée de votre ticket.</p>
+  </div>
+</section>
+
+<div class="container body">
+  <!-- ======= Statut ======= -->
+  @if (claiming() || auth.profile() === undefined || (uid() && ticket() === undefined)) {
+    <div class="card status"><span class="spinner lg"></span></div>
+  } @else if (auth.isAdmin()) {
+    <div class="card status cta">
+      <div class="status-icon"><app-icon name="shield" [size]="28" /></div>
+      <div class="status-text">
+        <h2>Vous êtes connecté en administrateur</h2>
+        <p>La vitrine est accessible depuis votre tableau de bord.</p>
+      </div>
+      <a class="btn btn-primary lg" routerLink="/admin">Tableau de bord</a>
+    </div>
+  } @else if (linkError() && !hasAccess()) {
+    <div class="card status bad">
+      <div class="status-icon bad"><app-icon name="ban" [size]="28" /></div>
+      <div class="status-text">
+        <span class="badge danger">Lien refusé</span>
+        <h2>Accès impossible</h2>
+        <p>{{ linkError() }}</p>
+      </div>
+      <button class="btn btn-gold lg" (click)="newRequest()"><app-icon name="ticket" /> Nouvelle demande</button>
+    </div>
+  } @else if (hasAccess()) {
+    <div class="card status active">
+      <div class="status-icon ok"><app-icon name="shield" [size]="28" /></div>
+      <div class="status-text">
+        <span class="badge ok">Ticket validé</span>
+        <h2>Vous pouvez consulter les documents</h2>
+        <p>Accès valable jusqu’au {{ expiresAt() | date: "EEEE d MMMM 'à' HH:mm" }}</p>
+      </div>
+      <div class="timer">
+        <span class="t-label">Temps restant</span>
+        <span class="t-value">{{ countdown() }}</span>
+      </div>
+    </div>
+  } @else if (ticket(); as t) {
+    <div class="card status" [class.cta]="t.status !== 'pending'">
+      <div class="status-icon" [class.warn]="t.status === 'pending'">
+        <app-icon [name]="t.status === 'pending' ? 'clock' : 'ticket'" [size]="28" />
+      </div>
+      <div class="status-text">
+        <span class="badge" [class]="state(t).cls">{{ state(t).label }}</span>
+        @switch (t.status) {
+          @case ('pending') {
+            <h2>Demande en cours d'examen</h2>
+            <p>Envoyée le {{ t.createdAt?.toDate() | date: "d MMMM 'à' HH:mm" }}. Vous recevrez un e-mail à <strong>{{ t.email }}</strong> dès sa validation ; cette page se mettra aussi à jour automatiquement.</p>
+          }
+          @case ('approved') {
+            <h2>Votre accès a expiré</h2>
+            <p>Vous pouvez envoyer une nouvelle demande.</p>
+          }
+          @default {
+            <h2>Demande non retenue</h2>
+            <p>Vous pouvez envoyer une nouvelle demande en précisant votre motif.</p>
+          }
+        }
+      </div>
+      @if (t.status !== 'pending') {
+        <button class="btn btn-gold lg" (click)="newRequest()"><app-icon name="ticket" /> Nouvelle demande</button>
+      }
+    </div>
+  } @else {
+    <div class="card status cta">
+      <div class="status-icon"><app-icon name="ticket" [size]="28" /></div>
+      <div class="status-text">
+        <h2>Aucune demande en cours</h2>
+        <p>Envoyez une demande de ticket : votre lien d’accès vous sera envoyé par e-mail après validation.</p>
+      </div>
+      <a class="btn btn-gold lg" routerLink="/demande"><app-icon name="ticket" /> Demander un ticket</a>
+    </div>
+  }
+
+  <!-- ======= Vitrine ======= -->
+  @if (hasAccess()) {
+    <section class="docs">
+      <div class="docs-head">
+        <div>
+          <h2 class="section-title">Vitrine du CV</h2>
+          <div class="tricolor sm left"><i class="g"></i><i class="y"></i><i class="d"></i><i class="y"></i><i class="r"></i></div>
+        </div>
+        <label class="search">
+          <app-icon name="search" />
+          <input class="input" placeholder="Rechercher un document…" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        </label>
+      </div>
+
+      <div class="chips">
+        <button class="chip" [class.on]="typeFilter() === 'all'" (click)="typeFilter.set('all')">
+          Tous <b>{{ documents()?.length ?? 0 }}</b>
+        </button>
+        @for (t of types; track t.value) {
+          @if (countByType(t.value)) {
+            <button class="chip" [class.on]="typeFilter() === t.value" (click)="typeFilter.set(t.value)">
+              {{ t.label }} <b>{{ countByType(t.value) }}</b>
+            </button>
+          }
+        }
+      </div>
+
+      @if (documents() === null) {
+        <div class="empty"><span class="spinner lg"></span></div>
+      } @else if (filtered().length) {
+        <div class="doc-grid">
+          @for (d of filtered(); track d.id) {
+            <app-doc-card [doc]="d" (view)="viewing.set($event)" />
+          }
+        </div>
+      } @else {
+        <div class="card empty">
+          <div class="empty-icon"><app-icon name="file" [size]="28" /></div>
+          <h4>Aucun document</h4>
+          <p>{{ documents()?.length ? 'Aucun document ne correspond à votre recherche.' : 'Aucun document n’est encore publié.' }}</p>
+        </div>
+      }
+    </section>
+  }
+
+  @if (hasAccess()) {
+    <section class="docs">
+      <h2 class="section-title">Galerie</h2>
+      <div class="tricolor sm left" style="justify-content: flex-start; margin: 10px 0 18px"><i class="g"></i><i class="y"></i><i class="d"></i><i class="y"></i><i class="r"></i></div>
+      <app-gallery-browser />
+    </section>
+  }
+
+  @if (auth.isVisitor()) {
+    <p class="quit"><button class="btn btn-outline sm" (click)="quit()"><app-icon name="logout" [size]="16" /> Fermer ma session visiteur</button></p>
+  }
+</div>
+
+@if (viewing(); as v) {
+  <app-pdf-viewer [doc]="v" (closed)="viewing.set(null)" />
+}
